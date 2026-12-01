@@ -389,6 +389,15 @@ html{ scroll-behavior: smooth; }
         </div>
       </div>
 
+      <!-- شريط اختيار الطفل -->
+      <div class="no-print mt-3 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold text-slate-600">👶 الطفل:</span>
+        <select id="childSelect" onchange="switchChild(this.value)" class="bg-white text-xs font-bold text-slate-800 rounded-lg px-2.5 py-1.5 border border-slate-300 min-w-[170px] focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+        <button onclick="newChild()" class="px-3 py-1.5 text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white rounded-xl transition">➕ طفل جديد</button>
+        <button onclick="deleteChild()" class="px-3 py-1.5 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl transition">🗑️ حذف هذا الطفل</button>
+        <span id="childCount" class="text-[11px] text-slate-500"></span>
+      </div>
+
       <!-- التبويبات الرئيسية -->
       <nav class="flex items-center gap-1.5 mt-3 pt-2 border-t border-slate-100 overflow-x-auto">
         <button onclick="switchTab('assess')" id="tab-assess" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 text-white transition whitespace-nowrap">
@@ -737,7 +746,7 @@ html{ scroll-behavior: smooth; }
   <div id="resetModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
       <h3 class="text-lg font-extrabold text-slate-800">تأكيد مسح كافة البيانات</h3>
-      <p class="text-sm text-slate-600 mt-2">هل أنت متأكد من رغبتك في مسح جميع الدرجات والملاحظات وبيانات الطفل الحالية؟ لا يمكن التراجع عن هذه الخطوة.</p>
+      <p class="text-sm text-slate-600 mt-2">هل أنت متأكد من رغبتك في مسح جميع الدرجات والملاحظات وبيانات الطفل المفتوح حالياً فقط؟ باقي الأطفال لن يتأثروا. لا يمكن التراجع عن هذه الخطوة.</p>
       <div class="flex items-center justify-end gap-3 mt-6">
         <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">إلغاء</button>
         <button onclick="executeReset()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">نعم، امسح البيانات</button>
@@ -1472,24 +1481,41 @@ html{ scroll-behavior: smooth; }
     // حالة التطبيق المحفوظة في LocalStorage
     const STORAGE_KEY = 'ablls_r_full_2019_state_v1';
 
-    let appState = {
-      activeEval: 0, // 0, 1, 2, 3
-      currentDomainIdx: 0,
-      profile: {
-        childName: '',
-        childDob: '',
-        childAge: '',
-        examinerName: '',
-        centerName: '',
-        generalNotes: '',
-        caseStudy: {},
-        evalDates: [new Date().toISOString().split('T')[0], '', '', '']
-      },
-      // scores[evalIndex][itemId] = number (0..max)
-      scores: [{}, {}, {}, {}],
-      // notes[itemId] = string
-      notes: {}
-    };
+    const CHILDREN_KEY = 'ablls_r_children_v2';
+
+    function defaultState() {
+      return {
+        activeEval: 0, // 0, 1, 2, 3
+        currentDomainIdx: 0,
+        profile: {
+          childName: '',
+          childDob: '',
+          childAge: '',
+          examinerName: '',
+          centerName: '',
+          generalNotes: '',
+          caseStudy: {},
+          evalDates: [new Date().toISOString().split('T')[0], '', '', '']
+        },
+        // scores[evalIndex][itemId] = number (0..max)
+        scores: [{}, {}, {}, {}],
+        // notes[itemId] = string
+        notes: {}
+      };
+    }
+    function normalizeState(st) {
+      const d = defaultState();
+      const m = { ...d, ...(st || {}) };
+      m.profile = { ...d.profile, ...(m.profile || {}) };
+      if (!m.profile.caseStudy) m.profile.caseStudy = {};
+      if (!Array.isArray(m.scores)) m.scores = d.scores;
+      if (!m.notes) m.notes = {};
+      return m;
+    }
+
+    let appState = defaultState();
+    // قائمة الأطفال: كل طفل له حالة مستقلة (بيانات + درجات + ملاحظات)
+    let childrenStore = { activeId: null, order: [], states: {} };
 
     const EVAL_COLORS = [
       { bg: 'bg-blue-600', border: 'border-blue-600', text: 'text-blue-700', light: 'bg-blue-50', name: 'التقييم 1' },
@@ -1512,21 +1538,35 @@ html{ scroll-behavior: smooth; }
 
     function loadState() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          appState = { ...appState, ...parsed };
+        const raw = localStorage.getItem(CHILDREN_KEY);
+        if (raw) {
+          childrenStore = JSON.parse(raw);
+        } else {
+          // ترحيل البيانات القديمة (طفل واحد) لتصبح أول طفل في القائمة
+          const legacy = localStorage.getItem(STORAGE_KEY);
+          const id = 'c' + Date.now();
+          childrenStore = { activeId: id, order: [id], states: { [id]: legacy ? JSON.parse(legacy) : defaultState() } };
         }
       } catch (e) {
         console.error('Error loading saved state', e);
+        childrenStore = { activeId: null, order: [], states: {} };
       }
+      if (!childrenStore.order || !childrenStore.order.length) {
+        const id = 'c' + Date.now();
+        childrenStore = { activeId: id, order: [id], states: { [id]: defaultState() } };
+      }
+      if (!childrenStore.states[childrenStore.activeId]) childrenStore.activeId = childrenStore.order[0];
+      appState = normalizeState(childrenStore.states[childrenStore.activeId]);
+      refreshChildSelect();
     }
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        childrenStore.states[childrenStore.activeId] = appState;
+        localStorage.setItem(CHILDREN_KEY, JSON.stringify(childrenStore));
         updateGlobalSummary();
         updatePrintHeader();
+        refreshChildSelect();
       } catch (e) {
         console.error('Error saving state', e);
       }
@@ -2145,8 +2185,9 @@ html{ scroll-behavior: smooth; }
         try {
           const imported = JSON.parse(e.target.result);
           if (imported && imported.scores && imported.profile) {
-            appState = imported;
+            appState = normalizeState(imported);
             saveState();
+            renderCaseStudyFields();
             loadProfileInputs();
             renderSidebar();
             renderDomainItems();
@@ -2176,29 +2217,83 @@ html{ scroll-behavior: smooth; }
     }
 
     function executeReset() {
-      localStorage.removeItem(STORAGE_KEY);
-      appState = {
-        activeEval: 0,
-        currentDomainIdx: 0,
-        profile: {
-          childName: '',
-          childDob: '',
-          childAge: '',
-          examinerName: '',
-          centerName: '',
-          generalNotes: '',
-          caseStudy: {},
-          evalDates: [new Date().toISOString().split('T')[0], '', '', '']
-        },
-        scores: [{}, {}, {}, {}],
-        notes: {}
-      };
+      appState = defaultState();
       saveState();
+      renderCaseStudyFields();
       loadProfileInputs();
       renderSidebar();
       renderDomainItems();
       closeResetModal();
-      showToast('تم مسح جميع البيانات وإعادة التعيين', '🗑️');
+      showToast('تم مسح بيانات الطفل الحالي', '🗑️');
+    }
+
+
+    // ===== إدارة أكثر من طفل =====
+    function childLabel(id, idx) {
+      const st = childrenStore.states[id];
+      const nm = st && st.profile && st.profile.childName ? st.profile.childName.trim() : '';
+      return nm || ('طفل جديد ' + (idx + 1));
+    }
+    function refreshChildSelect() {
+      const sel = document.getElementById('childSelect');
+      if (!sel) return;
+      sel.innerHTML = childrenStore.order.map((id, i) => `<option value="${id}">${escapeHtml(childLabel(id, i))}</option>`).join('');
+      sel.value = childrenStore.activeId;
+      const c = document.getElementById('childCount');
+      if (c) c.textContent = `عدد الأطفال: ${childrenStore.order.length}`;
+    }
+    function rerenderAll() {
+      const ev = document.getElementById('activeEvalSelect');
+      if (ev) ev.value = String(appState.activeEval || 0);
+      closeFullReport();
+      renderCaseStudyFields();
+      loadProfileInputs();
+      renderSidebar();
+      renderDomainItems();
+      updateGlobalSummary();
+      updatePrintHeader();
+      refreshChildSelect();
+      switchTab('assess');
+      window.scrollTo(0, 0);
+    }
+    function switchChild(id) {
+      if (!childrenStore.states[id] || id === childrenStore.activeId) return;
+      saveState();
+      childrenStore.activeId = id;
+      appState = normalizeState(childrenStore.states[id]);
+      childrenStore.states[id] = appState;
+      localStorage.setItem(CHILDREN_KEY, JSON.stringify(childrenStore));
+      rerenderAll();
+      showToast('تم فتح ملف: ' + childLabel(id, childrenStore.order.indexOf(id)), '👶');
+    }
+    function newChild() {
+      saveState();
+      const id = 'c' + Date.now();
+      childrenStore.order.push(id);
+      childrenStore.states[id] = defaultState();
+      childrenStore.activeId = id;
+      appState = childrenStore.states[id];
+      localStorage.setItem(CHILDREN_KEY, JSON.stringify(childrenStore));
+      rerenderAll();
+      switchTab('profile');
+      showToast('تم إنشاء ملف طفل جديد، اكتب بياناته', '➕');
+    }
+    function deleteChild() {
+      const id = childrenStore.activeId;
+      const name = childLabel(id, childrenStore.order.indexOf(id));
+      if (childrenStore.order.length <= 1) {
+        showToast('لازم يفضل طفل واحد على الأقل. استخدم "مسح البيانات" لتفريغه.', '⚠️');
+        return;
+      }
+      if (!window.confirm('حذف ملف «' + name + '» نهائياً بكل تقييماته؟ لا يمكن التراجع.')) return;
+      childrenStore.order = childrenStore.order.filter(x => x !== id);
+      delete childrenStore.states[id];
+      childrenStore.activeId = childrenStore.order[0];
+      appState = normalizeState(childrenStore.states[childrenStore.activeId]);
+      childrenStore.states[childrenStore.activeId] = appState;
+      localStorage.setItem(CHILDREN_KEY, JSON.stringify(childrenStore));
+      rerenderAll();
+      showToast('تم حذف ملف الطفل', '🗑️');
     }
 
     // ===== التقرير الشامل =====
