@@ -2452,10 +2452,10 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 (function () {
   var badge = document.getElementById('visitBadge');
   if (!badge || !window.fetch) return;
-  var api = 'https://psymohamedramdan.goatcounter.com/counter/TOTAL.json?start=2020-01-01&end=';
-  var today = new Date().toISOString().slice(0, 10);
+  // start/end is just a date range covering everything: no upper bound.
+  var api = 'https://psymohamedramdan.goatcounter.com/counter/TOTAL.json?start=2020-01-01&end=2099-12-31';
   function load() {
-    fetch(api + today, { cache: 'no-store' })
+    fetch(api, { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         var n = parseInt(d && d.count, 10);
