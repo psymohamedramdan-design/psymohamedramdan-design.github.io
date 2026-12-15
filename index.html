@@ -2470,14 +2470,17 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       .then(function (r) { return r.json().catch(function () { return null; }); })
       .catch(function () { return null; });
   }
-  Promise.all([get(base + '?start=2020-01-01'), get(base + '?start=' + dayStart + '&end=' + dayEnd)]).then(function (res) {
-    var total = res[0] ? num(res[0].count) : null;
-    var day = res[1] ? num(res[1].count) : null;
-    if (total === null) return;
-    document.getElementById('visitTotal').textContent = total;
-    document.getElementById('visitToday').textContent = (day === null) ? '—' : day;
-    badge.style.visibility = 'visible';
-  });
+  function load() {
+    Promise.all([get(base + '?start=2020-01-01'), get(base + '?start=' + dayStart + '&end=' + dayEnd)]).then(function (res) {
+      var total = res[0] ? num(res[0].count) : null;
+      var day = res[1] ? num(res[1].count) : null;
+      if (total === null) return;
+      document.getElementById('visitTotal').textContent = total;
+      document.getElementById('visitToday').textContent = (day === null) ? '—' : day;
+      badge.style.visibility = 'visible';
+    });
+  }
+  setTimeout(load, 1500);
 })();
 </script>
 </body>
