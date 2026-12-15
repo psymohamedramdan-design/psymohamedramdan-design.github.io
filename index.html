@@ -180,7 +180,6 @@ html{ scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce){html{ scroll-behavior: auto; }
 #landing .btn{ transition: none; }}
 </style>
-<script async src='https://cdn.counter.dev/script.js' data-id='711c196f-dde4-487c-ab5f-59f8af13c461' data-utcoffset='4'></script>
 </head>
 <body>
 <div id="landing">
@@ -324,6 +323,18 @@ html{ scroll-behavior: smooth; }
 
 <footer>
   <div class="wrap">إعداد وتصميم: محمد رمضان، أخصائي نفسي إكلينيكي</div>
+
+  <div class="wrap" style="display:flex;align-items:center;min-height:34px;margin-top:10px">
+    <div id="visitBadge" style="visibility:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.78rem;line-height:1;color:var(--teal-deep)">
+      <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--teal-wash)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1.5 12S5.5 5.5 12 5.5 22.5 12 22.5 12 18.5 18.5 12 18.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg>
+        <span>زوار المنصة: <b id="visitTotal" style="font-weight:700">0</b></span>
+      </span>
+      <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card)">
+        <span>اليوم: <b id="visitToday" style="font-weight:700">0</b></span>
+      </span>
+    </div>
+  </div>
 </footer>
 
 
@@ -2439,6 +2450,34 @@ html{ scroll-behavior: smooth; }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
+</script>
+
+<script data-goatcounter="https://psymohamedramdan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var badge = document.getElementById('visitBadge');
+  if (!badge || !window.fetch) return;
+  var base = 'https://psymohamedramdan.goatcounter.com/counter/TOTAL.json';
+  var d = new Date();
+  var today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function num(x) {
+    var n = parseInt(x, 10);
+    return isFinite(n) ? n.toLocaleString('en-US') : null;
+  }
+  function get(u) {
+    return fetch(u, { cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return null; }); })
+      .catch(function () { return null; });
+  }
+  Promise.all([get(base), get(base + '?start=' + today)]).then(function (res) {
+    var total = res[0] ? num(res[0].count) : null;
+    var day = res[1] ? num(res[1].count) : null;
+    if (total === null) return;
+    document.getElementById('visitTotal').textContent = total;
+    document.getElementById('visitToday').textContent = (day === null) ? '—' : day;
+    badge.style.visibility = 'visible';
+  });
+})();
 </script>
 </body>
 </html>
