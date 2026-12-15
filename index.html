@@ -2458,8 +2458,9 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   var badge = document.getElementById('visitBadge');
   if (!badge || !window.fetch) return;
   var base = 'https://psymohamedramdan.goatcounter.com/counter/TOTAL.json';
-  var d = new Date();
-  var today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  var now = new Date();
+  var dayStart = now.toISOString().slice(0, 10);
+  var dayEnd = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
   function num(x) {
     var n = parseInt(x, 10);
     return isFinite(n) ? n.toLocaleString('en-US') : null;
@@ -2469,7 +2470,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       .then(function (r) { return r.json().catch(function () { return null; }); })
       .catch(function () { return null; });
   }
-  Promise.all([get(base), get(base + '?start=' + today)]).then(function (res) {
+  Promise.all([get(base + '?start=2020-01-01'), get(base + '?start=' + dayStart + '&end=' + dayEnd)]).then(function (res) {
     var total = res[0] ? num(res[0].count) : null;
     var day = res[1] ? num(res[1].count) : null;
     if (total === null) return;
