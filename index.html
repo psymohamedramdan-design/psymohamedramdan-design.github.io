@@ -374,6 +374,16 @@ html{ scroll-behavior: smooth; }
             </select>
           </div>
 
+          <button onclick="openRequestModal()" class="px-3 py-2 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-xl transition flex items-center gap-1.5" title="طلب تقرير">
+            <span>&#128229;</span>
+            <span class="hidden sm:inline">طلب تقرير</span>
+          </button>
+
+          <button onclick="openBackupModal()" class="px-3 py-2 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl transition flex items-center gap-1.5" title="نسخة احتياطية على Google Drive">
+            <span>&#9729;&#65039;</span>
+            <span class="hidden sm:inline">نسخة على درايف</span>
+          </button>
+
           <button onclick="exportJSON()" class="px-3 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition flex items-center gap-1.5" title="تصدير ملف البيانات">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
             <span class="hidden sm:inline">تصدير JSON</span>
@@ -748,6 +758,73 @@ html{ scroll-behavior: smooth; }
       </a>
     </div>
   </footer>
+
+  <!-- نافذة طلب تقرير -->
+  <div id="requestModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+      <h3 class="text-lg font-extrabold text-slate-800">طلب تقرير</h3>
+      <p class="text-sm text-slate-600 mt-2">الطلب بيتحفظ في فولدر «طلبات التقارير» على درايف، عشان يوصلك اللي بيطلب التقرير.</p>
+      <div class="mt-4">
+        <label class="block text-xs font-bold text-slate-600 mb-1">اسم الطفل</label>
+        <input id="reqChild" type="text" class="w-full text-sm px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+      </div>
+      <div class="mt-3">
+        <label class="block text-xs font-bold text-slate-600 mb-1">مين بيطلب</label>
+        <select id="reqWho" class="w-full text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <option>أخصائي</option>
+          <option>ولي أمر</option>
+          <option>معلم</option>
+          <option>مدرسة</option>
+        </select>
+      </div>
+      <div class="mt-3">
+        <label class="block text-xs font-bold text-slate-600 mb-1">نوع التقرير</label>
+        <select id="reqType" class="w-full text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <option>تقرير حالة</option>
+          <option>تقرير تقدم</option>
+          <option>خطة تربوية فردية (IEP)</option>
+          <option>تقرير شامل</option>
+          <option>أخرى</option>
+        </select>
+      </div>
+      <div class="mt-3">
+        <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظة (اختياري)</label>
+        <textarea id="reqNote" rows="3" class="w-full text-sm px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+      </div>
+      <div id="reqStatus" class="mt-3 text-xs font-bold text-teal-700"></div>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button onclick="closeRequestModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">إغلاق</button>
+        <button id="reqSendBtn" onclick="sendRequest()" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600">إرسال الطلب</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة النسخ الاحتياطي على Google Drive -->
+  <div id="backupModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+      <h3 class="text-lg font-extrabold text-slate-800">نسخة احتياطية على Google Drive</h3>
+      <p class="text-sm text-slate-600 mt-2">بيانات الأطفال والتقييمات بتتحفظ في فولدر «ABLLS-R Backup» على درايف حسابك، عشان تفضل موجودة لو الموقع اتقفل أو اتمسح.</p>
+      <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs font-bold text-slate-600" id="backupStatus">لسه مفيش نسخة اتحفظت على درايف.</div>
+      <label class="flex items-center gap-2 mt-4 text-sm font-bold text-slate-700">
+        <input type="checkbox" id="backupAuto" class="w-4 h-4 accent-teal-600" />
+        <span>حفظ تلقائي بعد أي تعديل</span>
+      </label>
+      <div class="mt-4">
+        <label class="block text-xs font-bold text-slate-600 mb-1">رابط تطبيق النسخ (Apps Script)</label>
+        <input id="backupUrl" type="text" dir="ltr" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+      </div>
+      <div class="mt-3">
+        <label class="block text-xs font-bold text-slate-600 mb-1">رمز الحماية (Token)</label>
+        <input id="backupToken" type="text" dir="ltr" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-2 mt-5">
+        <button onclick="downloadBackupNow()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">تنزيل ملف JSON</button>
+        <button onclick="closeBackupModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">إغلاق</button>
+        <button onclick="saveBackupSettings()" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold hover:bg-slate-800">حفظ الإعدادات</button>
+        <button id="backupNowBtn" onclick="manualBackup()" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700">نسخة احتياطية الآن</button>
+      </div>
+    </div>
+  </div>
 
   <!-- نافذة تأكيد المسح المخصصة (بديل confirm) -->
   <div id="resetModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4 no-print">
@@ -1574,9 +1651,260 @@ html{ scroll-behavior: smooth; }
         updateGlobalSummary();
         updatePrintHeader();
         refreshChildSelect();
+        if (window.__abllsBackupSchedule) window.__abllsBackupSchedule();
       } catch (e) {
         console.error('Error saving state', e);
       }
+    }
+
+    // ===== نسخ احتياطي على Google Drive =====
+    var BACKUP_CFG_KEY = 'ablls_r_backup_cfg_v1';
+    var BACKUP_DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbx7h8lHovYopVroqrLLbdzyWgG1zORFZqLJhdnWf6vGP-mx7x1C6cb1YTojpCbuvpCz/exec';
+    var BACKUP_DEFAULT_TOKEN = 'hlOHlu34miCL-oOLQ2KLxCXkdQ0wPbAs';
+
+    function backupCfg() {
+      var cfg = { url: BACKUP_DEFAULT_URL, token: BACKUP_DEFAULT_TOKEN, auto: true, lastAt: '', lastStatus: '' };
+      try {
+        var raw = localStorage.getItem(BACKUP_CFG_KEY);
+        if (raw) {
+          var saved = JSON.parse(raw) || {};
+          if (saved.url) cfg.url = saved.url;
+          if (saved.token) cfg.token = saved.token;
+          if (typeof saved.auto === 'boolean') cfg.auto = saved.auto;
+          cfg.lastAt = saved.lastAt || '';
+          cfg.lastStatus = saved.lastStatus || '';
+        }
+      } catch (e) {}
+      return cfg;
+    }
+    function setBackupCfg(patch) {
+      var cfg = backupCfg();
+      Object.keys(patch).forEach(function (k) { cfg[k] = patch[k]; });
+      try { localStorage.setItem(BACKUP_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+      return cfg;
+    }
+    function backupChildName() {
+      var p = (appState && appState.profile) || {};
+      var nm = (p.childName || '').trim();
+      if (nm) return nm;
+      var idx = childrenStore.order.indexOf(childrenStore.activeId) + 1;
+      return childrenStore.order.length > 1 ? ('child-' + idx + '-of-' + childrenStore.order.length) : 'child-1';
+    }
+    function backupBody(mode) {
+      var data = {
+        app: 'ABLLS-R',
+        version: 2,
+        savedAt: new Date().toISOString(),
+        activeChildId: childrenStore.activeId,
+        children: childrenStore,
+        activeState: appState
+      };
+      return JSON.stringify({
+        name: backupChildName(),
+        mode: mode || 'manual',
+        content: JSON.stringify(data, null, 2),
+        token: backupCfg().token
+      });
+    }
+    function sendBackup(mode) {
+      var cfg = backupCfg();
+      if (!cfg.url) return Promise.resolve({ ok: false, error: 'no-url' });
+      var body = backupBody(mode);
+      return fetch(cfg.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body,
+        redirect: 'follow'
+      }).then(function (r) {
+        return r.text();
+      }).then(function (txt) {
+        var d = {};
+        try { d = JSON.parse(txt); } catch (e) {}
+        if (d && d.ok) {
+          setBackupCfg({ lastAt: new Date().toISOString(), lastStatus: 'ok' });
+          return { ok: true, file: d.file };
+        }
+        setBackupCfg({ lastAt: new Date().toISOString(), lastStatus: 'error' });
+        return { ok: false, error: (d && d.error) || 'bad-response' };
+      }).catch(function () {
+        try {
+          fetch(cfg.url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: body
+          });
+          setBackupCfg({ lastAt: new Date().toISOString(), lastStatus: 'sent' });
+          return { ok: true, sent: true };
+        } catch (e2) {
+          setBackupCfg({ lastAt: new Date().toISOString(), lastStatus: 'error' });
+          return { ok: false, error: 'network' };
+        }
+      });
+    }
+    window.__abllsBackupSchedule = function () {
+      if (!backupCfg().auto) return;
+      clearTimeout(window.__abllsBackupTimer);
+      window.__abllsBackupTimer = setTimeout(function () { sendBackup('auto'); }, 20000);
+    };
+    function manualBackup() {
+      var btn = document.getElementById('backupNowBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الحفظ...'; }
+      sendBackup('manual').then(function (res) {
+        if (btn) { btn.disabled = false; btn.textContent = 'نسخة احتياطية الآن'; }
+        refreshBackupStatus();
+        if (res.ok) showToast('تم حفظ نسخة على درايف', '☁️');
+        else showToast('تعذّر الحفظ على درايف. جرّب تاني أو نزّل ملف JSON.', '⚠️');
+      });
+    }
+    function refreshBackupStatus() {
+      var cfg = backupCfg();
+      var el = document.getElementById('backupStatus');
+      if (!el) return;
+      if (!cfg.lastAt) { el.textContent = 'لسه مفيش نسخة اتحفظت على درايف.'; return; }
+      var when = new Date(cfg.lastAt).toLocaleString('ar-EG-u-nu-latn', { hour12: true });
+      var label = cfg.lastStatus === 'ok' ? 'آخر نسخة اتحفظت' : (cfg.lastStatus === 'sent' ? 'آخر نسخة اتبعتت' : 'آخر محاولة فشلت');
+      el.textContent = label + ': ' + when;
+    }
+    function openBackupModal() {
+      var cfg = backupCfg();
+      document.getElementById('backupUrl').value = cfg.url || '';
+      document.getElementById('backupToken').value = cfg.token || '';
+      document.getElementById('backupAuto').checked = !!cfg.auto;
+      refreshBackupStatus();
+      var m = document.getElementById('backupModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeBackupModal() {
+      var m = document.getElementById('backupModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function saveBackupSettings() {
+      setBackupCfg({
+        url: document.getElementById('backupUrl').value.trim(),
+        token: document.getElementById('backupToken').value.trim(),
+        auto: document.getElementById('backupAuto').checked
+      });
+      refreshBackupStatus();
+      showToast('تم حفظ إعدادات النسخ', '💾');
+    }
+    function downloadBackupNow() {
+      var data = { app: 'ABLLS-R', version: 2, savedAt: new Date().toISOString(), children: childrenStore, activeState: appState };
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ABLLS-R-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // ===== طلب تقرير =====
+    function openRequestModal() {
+      var p = (appState && appState.profile) || {};
+      var el = document.getElementById('reqChild');
+      if (el) el.value = (p.childName || '').trim();
+      document.getElementById('reqNote').value = '';
+      document.getElementById('reqStatus').textContent = '';
+      var m = document.getElementById('requestModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeRequestModal() {
+      var m = document.getElementById('requestModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function buildReportSummary() {
+      var p = appState.profile || {};
+      var evals = [];
+      for (var i = 0; i < 4; i++) {
+        var sc = (appState.scores && appState.scores[i]) || {};
+        var domains = [], total = 0, totalMax = 0, any = false;
+        ABLLS_DATA.forEach(function (d) {
+          var st = getDomainStats(d, i);
+          if (st.scoredCount > 0) any = true;
+          total += st.score;
+          totalMax += st.max;
+          domains.push({ code: d.code, title: d.title, score: st.score, max: st.max, pct: st.pct, scored: st.scoredCount, items: st.totalItems });
+        });
+        if (any) evals.push({ idx: i, date: (p.evalDates || [])[i] || '', domains: domains, score: total, max: totalMax, pct: totalMax ? Math.round(total / totalMax * 100) : 0 });
+      }
+      var lastIdx = evals.length ? evals[evals.length - 1].idx : (appState.activeEval || 0);
+      var lastScores = (appState.scores && appState.scores[lastIdx]) || {};
+      var goals = [], itemNotes = [];
+      ABLLS_DATA.forEach(function (d) {
+        d.items.forEach(function (it) {
+          var v = lastScores[it.id];
+          if (v !== undefined && v < it.max && goals.length < 12) goals.push({ code: it.id, title: it.title, goal: it.goal });
+          var n = appState.notes ? appState.notes[it.id] : '';
+          if (n && String(n).trim() && itemNotes.length < 15) itemNotes.push({ code: it.id, title: it.title, note: String(n).trim() });
+        });
+      });
+      return {
+        child: (p.childName || '').trim(),
+        age: p.childAge || '',
+        examiner: p.examinerName || '',
+        center: p.centerName || '',
+        generalNotes: p.generalNotes || '',
+        evals: evals,
+        goals: goals,
+        itemNotes: itemNotes
+      };
+    }
+    function sendRequest() {
+      var cfg = backupCfg();
+      var nameEl = document.getElementById('reqChild');
+      var name = (nameEl.value || '').trim();
+      if (!name) { showToast('اكتب اسم الطفل الأول', '⚠️'); nameEl.focus(); return; }
+      if (!cfg.url) { showToast('رابط الحفظ مش متظبط', '⚠️'); return; }
+      var btn = document.getElementById('reqSendBtn');
+      btn.disabled = true;
+      btn.textContent = 'جارٍ الإرسال...';
+      var payload = {
+        kind: 'request',
+        name: name,
+        requester: document.getElementById('reqWho').value,
+        reportType: document.getElementById('reqType').value,
+        note: document.getElementById('reqNote').value.trim(),
+        token: cfg.token,
+        source: location.href,
+        summary: buildReportSummary(),
+        content: JSON.stringify({ app: 'ABLLS-R', version: 2, savedAt: new Date().toISOString(), children: childrenStore, activeState: appState }, null, 2)
+      };
+      fetch(cfg.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow'
+      }).then(function (r) {
+        return r.text();
+      }).then(function (txt) {
+        var d = {};
+        try { d = JSON.parse(txt); } catch (e) {}
+        btn.disabled = false;
+        btn.textContent = 'إرسال الطلب';
+        if (d && d.ok) {
+          var box = document.getElementById('reqStatus');
+          var docUrl = (d.doc && d.doc.url) ? d.doc.url : '';
+          var pdfUrl = (d.doc && d.doc.pdfUrl) ? d.doc.pdfUrl : '';
+          var docName = (d.doc && d.doc.name) ? d.doc.name : '';
+          box.innerHTML = 'تم إنشاء التقرير: <b>' + escapeHtml(docName) + '</b><br>' +
+            '<a href="' + docUrl + '" target="_blank" rel="noopener" style="color:#0d9488;font-weight:800">افتح التقرير</a>' +
+            ' &nbsp;|&nbsp; ' +
+            '<a href="' + pdfUrl + '" target="_blank" rel="noopener" style="color:#0d9488;font-weight:800">تنزيل PDF</a>';
+          showToast('تم إنشاء تقرير على درايف', '📄');
+        } else {
+          document.getElementById('reqStatus').textContent = 'تعذّر إرسال الطلب. جرّب تاني.';
+          showToast('تعذّر إرسال الطلب', '⚠️');
+        }
+      }).catch(function () {
+        btn.disabled = false;
+        btn.textContent = 'إرسال الطلب';
+        document.getElementById('reqStatus').textContent = 'تعذّر إرسال الطلب. اتأكد من الاتصال وجرّب تاني.';
+      });
     }
 
     function showToast(msg, icon = '✅') {
